@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>柜号查船司</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📦</text></svg>">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --primary: #2563EB;
+  --primary-hover: #1D4ED8;
+  --bg: #F8FAFC;
+  --surface: #FFFFFF;
+  --border: #E2E8F0;
+  --border-focus: #93C5FD;
+  --text: #0F172A;
+  --text-secondary: #475569;
+  --text-light: #94A3B8;
+  --radius: 12px;
+}
+
+body {
+  font-family: -apple-system, "SF Pro Display", "Segoe UI", "PingFang SC", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* ===== Header ===== */
+.header {
+  width: 100%;
+  padding: 48px 24px 32px;
+  text-align: center;
+  background: linear-gradient(135deg, #1E40AF, #3B82F6, #0EA5E9);
+}
+.header h1 {
+  font-size: 28px;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: -0.03em;
+}
+.header h1 span { opacity: 0.85; }
+.header p {
+  margin-top: 8px;
+  font-size: 15px;
+  color: rgba(255,255,255,0.8);
+  font-weight: 400;
+}
+
+/* ===== Main ===== */
+.main { width: 100%; max-width: 560px; padding: 0 20px 60px; }
+
+/* ===== Tabs ===== */
+.tabs {
+  display: flex;
+  gap: 0;
+  margin-top: 0;
+  position: relative;
+  z-index: 1;
+}
+.tab {
+  flex: 1;
+  padding: 12px 8px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--text-light);
+  transition: all 0.2s ease;
+  letter-spacing: 0.01em;
+}
+.tab.active {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+  font-weight: 600;
+}
+.tab:hover:not(.active) { color: var(--text-secondary); }
+
+/* ===== Tab Panels ===== */
+.panel { display: none; }
+.panel.active { display: block; animation: fadeIn 0.25s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ===== Input Section (Single) ===== */
+.input-section {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 32px 28px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.04);
+  margin-bottom: 16px;
+}
+.input-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 10px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.input-row { display: flex; gap: 10px; }
+.input-row input {
+  flex: 1;
+  height: 48px;
+  padding: 0 16px;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  font-size: 17px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  font-family: "SF Mono", "Menlo", "Consolas", monospace;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text);
+  background: #FAFBFC;
+}
+.input-row input::placeholder {
+  letter-spacing: 0.5px;
+  text-transform: none;
+  font-family: inherit;
+  font-size: 14px;
+  color: #CBD5E1;
+}
+.input-row input:focus {
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 4px rgba(59,130,246,0.12);
+  background: #fff;
+}
+.btn-query {
+  height: 48px;
+  padding: 0 28px;
+  background: var(--primary);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s;
+  letter-spacing: 0.01em;
+}
+.btn-query:hover {
+  background: var(--primary-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(37,99,235,0.25);
+}
+.btn-query:active { transform: translateY(0); }
+
+/* ===== Result Card ===== */
+.result { display: none; }
+.result.show { display: block; animation: slideUp 0.3s ease; }
+@keyframes slideUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+.result-card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 28px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.04);
+}
+
+/* Carrier Info */
+.carrier-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #F1F5F9;
+  margin-bottom: 20px;
+}
+.logo {
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 15px;
+  color: #fff;
+  flex-shrink: 0;
+  letter-spacing: -0.02em;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.15);
+}
+.carrier-title { font-size: 19px; font-weight: 700; line-height: 1.3; }
+.carrier-sub { font-size: 13px; color: var(--text-light); margin-top: 2px; font-weight: 400; }
+
+/* Info Grid */
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 22px;
+}
+.info-cell {
+  background: #F8FAFC;
+  border: 1px solid #F1F5F9;
+  border-radius: 8px;
+  padding: 11px 10px;
+  text-align: center;
+}
+.info-cell .lbl {
+  font-size: 10px;
+  color: var(--text-light);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.info-cell .val {
+  font-size: 13px;
+  font-weight: 700;
+  font-family: "SF Mono", Menlo, monospace;
+  letter-spacing: 0.02em;
+}
+
+/* Track Links */
+.track-area { margin-top: 4px; }
+.track-title {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 12px;
+  color: var(--text);
+}
+.track-desc {
+  font-size: 12px;
+  color: var(--text-light);
+  margin-bottom: 14px;
+  line-height: 1.7;
+}
+.links { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 550;
+  text-decoration: none;
+  border: 1.5px solid var(--border);
+  transition: all 0.2s;
+  cursor: pointer;
+  color: var(--text);
+  background: #fff;
+  position: relative;
+}
+.link-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  box-shadow: 0 2px 8px rgba(37,99,235,0.1);
+  transform: translateY(-1px);
+}
+.link-btn .arr { font-size: 11px; opacity: 0.4; transition: opacity 0.2s; }
+.link-btn:hover .arr { opacity: 1; }
+.link-btn .tag {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 5px;
+  color: #fff;
+  letter-spacing: 0;
+}
+
+/* Official link */
+.link-btn.official {
+  background: #1E293B;
+  color: #fff;
+  border-color: transparent;
+}
+.link-btn.official:hover {
+  background: #334155;
+  box-shadow: 0 3px 12px rgba(30,41,59,0.3);
+}
+.link-btn.official .tag { background: var(--primary); }
+
+/* Top trackers — green tint */
+.link-btn.top {
+  background: #ECFDF5;
+  color: #047857;
+  border-color: #A7F3D0;
+}
+.link-btn.top:hover {
+  background: #D1FAE5;
+  border-color: #34D399;
+  box-shadow: 0 2px 10px rgba(4,120,87,0.1);
+}
+.link-btn.top .tag { background: #059669; }
+
+/* More links */
+.link-btn.more {
+  font-size: 12px;
+  padding: 7px 12px;
+  border-style: dashed;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-light);
+}
+.link-btn.more:hover {
+  border-style: solid;
+  color: var(--text);
+  background: #F8FAFC;
+}
+
+.expand-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 12px;
+  padding: 7px 14px;
+  background: #F8FAFC;
+  border: 1px dashed #CBD5E1;
+  border-radius: 18px;
+  font-size: 12px;
+  color: var(--text-light);
+  cursor: pointer;
+  transition: all 0.2s;
+  font-weight: 500;
+}
+.expand-btn:hover {
+  color: var(--primary);
+  border-color: var(--primary);
+  border-style: solid;
+}
+.expand-box {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.35s ease;
+}
+.expand-box.open { max-height: 600px; margin-top: 10px; }
+
+/* Unknown warning */
+.unknown {
+  background: #FEF2F2;
+  border: 1px solid #FECACA;
+  border-radius: var(--radius);
+  padding: 20px 24px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: #991B1B;
+}
+.unknown strong { color: #7F1D1D; }
+
+/* ===== Batch Panel ===== */
+.batch-section {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 28px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.04);
+}
+.batch-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 10px;
+  letter-spacing: 0.02em;
+}
+.batch-textarea {
+  width: 100%;
+  min-height: 140px;
+  padding: 14px 16px;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  font-size: 14px;
+  font-family: "SF Mono", Menlo, Consolas, monospace;
+  letter-spacing: 0.5px;
+  resize: vertical;
+  outline: none;
+  line-height: 1.9;
+  color: var(--text);
+  background: #FAFBFC;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.batch-textarea:focus {
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 4px rgba(59,130,246,0.12);
+  background: #fff;
+}
+.batch-textarea::placeholder { color: #CBD5E1; font-family: inherit; letter-spacing: 0; }
+.batch-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 12px;
+}
+.batch-hint { font-size: 12px; color: var(--text-light); }
+
+.batch-result { display: none; margin-top: 16px; }
+.batch-result.show { display: block; }
+.batch-card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.04);
+}
+.batch-summary { font-size: 13px; color: var(--text-secondary); margin-bottom: 12px; line-height: 1.8; }
+.brow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 13px;
+  background: #F8FAFC;
+  border-radius: 8px;
+  margin-bottom: 7px;
+  font-size: 13px;
+  border: 1px solid #F1F5F9;
+  transition: background 0.15s;
+}
+.brow:hover { background: #EFF6FF; }
+.bno {
+  font-family: "SF Mono", Menlo, monospace;
+  font-weight: 650;
+  min-width: 140px;
+  letter-spacing: 0.5px;
+}
+.btag {
+  padding: 3px 10px;
+  border-radius: 5px;
+  font-weight: 700;
+  font-size: 11px;
+  color: #fff;
+  white-space: nowrap;
+}
+.blinks {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+.blinks a {
+  font-size: 11px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  white-space: nowrap;
+  background: #fff;
+  transition: all 0.15s;
+}
+.blinks a:hover { color: var(--primary); border-color: var(--primary); }
+.export-bar { display: flex; gap: 8px; margin-top: 14px; justify-content: flex-end; }
+.btn-sm {
+  padding: 7px 16px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--text-secondary);
+  transition: all 0.15s;
+}
+.btn-sm:hover { border-color: var(--primary); color: var(--primary); }
+
+/* ===== Reference Panel ===== */
+.ref-section {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 28px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.04);
+}
+.ref-title {
+  font-size: 17px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  color: var(--text);
+}
+.ref-subtitle {
+  font-size: 13px;
+  color: var(--text-light);
+  margin-bottom: 18px;
+}
+.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+.tbl th {
+  text-align: left;
+  padding: 10px 12px;
+  background: #F1F5F9;
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--text-secondary);
+  letter-spacing: 0.03em;
+  border-bottom: 2px solid #E2E8F0;
+}
+.tbl td { padding: 9px 12px; border-bottom: 1px solid #F8FAFC; color: var(--text-secondary); }
+.tbl tr:last-child td { border-bottom: none; }
+.tbl tr:hover td { background: #FAFBFC; }
+.pfx-list { font-family: "SF Mono", Menlo, monospace; font-size: 11px; color: var(--text-light); word-break: break-all; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; vertical-align: middle; }
+
+.ref-divider {
+  border: none;
+  border-top: 1px solid #E2E8F0;
+  margin: 26px 0;
+}
+
+.plat-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; color: var(--text); }
+.plat-rec { background: #ECFDF5; }
+.plat-rec .dot-tag {
+  display: inline-block;
+  background: #059669;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  margin-left: 6px;
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 520px) {
+  .header { padding: 36px 20px 26px; }
+  .header h1 { font-size: 23px; }
+  .header p { font-size: 13px; }
+  .main { padding: 0 14px 48px; }
+  .input-section { padding: 24px 20px; }
+  .batch-section, .ref-section { padding: 22px 18px; }
+  .result-card { padding: 22px 20px; }
+  .info-grid { grid-template-columns: 1fr 1fr; gap: 6px; }
+  .logo { width: 46px; height: 46px; font-size: 13px; }
+  .carrier-title { font-size: 16px; }
+  .tab { font-size: 13px; padding: 10px 6px; }
+  .brow { flex-wrap: wrap; gap: 7px; }
+  .brow .blinks { margin-left: 0; width: 100%; margin-top: 6px; }
+  .link-btn { padding: 8px 13px; font-size: 12px; }
+  .input-row input { height: 44px; font-size: 15px; }
+  .btn-query { height: 44px; padding: 0 22px; font-size: 14px; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>📦 <span>柜号查船司</span></h1>
+  <p>输入集装箱号，自动识别船公司，一键跳转追踪</p>
+</div>
+
+<div class="main">
+
+<!-- Tabs -->
+<nav class="tabs">
+  <button class="tab active" data-tab="single">单个查询</button>
+  <button class="tab" data-tab="batch">批量查询</button>
+  <button class="tab" data-tab="ref">前缀速查表</button>
+</nav>
+
+<!-- ========== 单个查询 ========== -->
+<section id="panel-single" class="panel active">
+  <div class="input-section">
+    <label class="input-label">集装箱柜号</label>
+    <div class="input-row">
+      <input type="text" id="cInput" placeholder="例如 MAEU1234567" maxlength="15" autofocus onkeydown="if(event.key==='Enter')doQuery()">
+      <button class="btn-query" onclick="doQuery()">查询</button>
+    </div>
+  </div>
+  <div class="result" id="singleResult"></div>
+</section>
+
+<!-- ========== 批量查询 ========== -->
+<section id="panel-batch" class="panel">
+  <div class="batch-section">
+    <label class="batch-label">批量输入柜号（每行一个）</label>
+    <textarea class="batch-textarea" id="bInput" placeholder="MAEU1234567&#10;MSCU7654321&#10;HLCU9876543&#10;CMAU1112233"></textarea>
+    <div class="batch-bar">
+      <span class="batch-hint" id="bCount">已输入 0 个</span>
+      <button class="btn-query" onclick="doBatch()">批量查询</button>
+    </div>
+  </div>
+  <div class="batch-result" id="batchResult"></div>
+</section>
+
+<!-- ========== 前缀速查表 ========== -->
+<section id="panel-ref" class="panel">
+  <div class="ref-section" id="refContent"></div>
+</section>
+
+</div><!-- end main -->
+
+<script>
+/* =============================================
+   船公司数据库
+   ============================================= */
+const CARRIERS = {
+  "CMA CGM":     { nameCn:"达飞轮船",   color:"#0F6E56", abbr:"CMA",
+    prefixes:["AMCU","ANNU","APHU","APLU","APZU","CGMU","CMAU","CMNU","CSFU","COUU","CZLU","DVRU","ECMU","KLCU","OPDU","OTAU","SMUU","SOFU","STMU","CNCU","CSOU","MMCU","CGTU","CGHU"],
+    officialTrack:"https://www.cma-cgm.com/ECommerce/ContainerTracking", canPrefill:false, note:"需手动输入" },
+  "Maersk":      { nameCn:"马士基",     color:"#185FA5", abbr:"MSK",
+    prefixes:["CMBU","CSSU","GBEU","GBLU","HDLU","PERU","APMU","CNIU","COZU","FAAU","FRLU","HASU","KNLU","LOTU","MAEU","MALU","MCAU","MCHU","MCRU","MIEU","MMAU","MNBU","MRKU","MRSU","MSAU","MSFU","MSKU","MVIU","MWCU","MWMU","OCLU","POCU","PONU","SCMU","TORU","AJCU","ACTU","BSLU","CCSU","MGBU","MHHU","MRLU","EMWU","MSVU","NDLU","NZCU","NZSU","MPWU","MSWU"],
+    officialTrack:"https://www.maersk.com/tracking/", canPrefill:false, note:"需手动输入" },
+  "MSC":         { nameCn:"地中海航运",color:"#993C1D", abbr:"MSC",
+    prefixes:["MSCU","MEDU","MSDU","MSMU","GTIU","MSNU","MSPU","MSTU","MSYU","MSZU"],
+    officialTrack:"https://www.msccargo.cn/en/track-a-shipment", canPrefill:false, note:"需手动输入" },
+  "COSCO":       { nameCn:"中远海运",   color:"#B45309", abbr:"COS",
+    prefixes:["CCLU","CSNU","CBHU","CSLU","BSDU","LZTU","VECU","YZTU","OOLU","COSU"],
+    officialTrack:"https://elines.coscoshipping.com/scct/public/ct/base?lang=zh_CN&trackingType=CONTAINER&number=", canPrefill:true, note:"直接点击查询" },
+  "Hapag-Lloyd": { nameCn:"赫伯罗特",   color:"#DC2626", abbr:"HPL",
+    prefixes:["HLCU","HLBU","HLXU","UACU","UAEU","CASU","CMUU","CPSU","CSQU","CSVU","DAYU","FANU","HAMU","ITAU","IVLU","LNXU","MOMU","NDSU","NIDU","QIBU","QNNU","TLEU","TMMU","CACU","DALU","FMGU","LYKU","LYTU","SIUU","PCRU","PLVU","PSBU","USCU","UASU","DDCU"],
+    officialTrack:"https://www.hapag-lloyd.com/en/online-business/track/track-by-container-solution.html?container=", canPrefill:true, note:"直接点击查询" },
+"Evergreen":   { nameCn:"长荣海运",   color:"#15803D", abbr:"EMC",
+    prefixes:["EGHU","EGSU","EISU","EITU","EMCU","HMCU","IMTU","LTIU","UGMU","EGLV"],
+    officialTrack:"https://www.evergreen-shipping.cn/servlet/TDB1_CargoTracking.do?ContainerNo=", canPrefill:true, note:"直接点击查询" },
+  "ONE":         { nameCn:"海洋网联",   color:"#BE185D", abbr:"ONE",
+    prefixes:["AKLU","EKLU","ESSU","KKLU","KKTU","KLFU","KXTU","MOFU","MOLU","MORU","MOSU","NYKU","PXCU","KKFU","ONEU","MCGU","MOAU","MOEU","MOGU","MOTU","NHCU","KLTU","NYNU"],
+    officialTrack:"https://ecomm.one-line.com/one-ecom/manage-shipment/cargo-tracking", canPrefill:false, note:"需手动输入" },
+  "HMM":         { nameCn:"现代商船",   color:"#4338CA", abbr:"HMM",
+    prefixes:["HDMU","HMMU","KOCU","GHMU","HDGU","HMRU"],
+    officialTrack:"https://www.hmm21.com/e-service/general/trackNTrace/TrackNTrace.do?cntrNo=", canPrefill:true, note:"直接点击查询" },
+  "Yang Ming":   { nameCn:"阳明海运",   color:"#C2410C", abbr:"YML",
+    prefixes:["YMLU","YMMU","KMSU"],
+    officialTrack:"https://www.yangming.com/e-service/track_trace/track_trace_cargo_tracking.aspx?cntr_no=", canPrefill:true, note:"直接点击查询" },
+  "ZIM":         { nameCn:"以星航运",   color:"#B91C1C", abbr:"ZIM",
+    prefixes:["ZCLU","ZCSU","ZIMU","ZMOU","ZWFU"],
+    officialTrack:"https://www.zimchina.com/tools/track-a-shipment", canPrefill:false, note:"需手动输入" }
+};
+
+const TOP_TRACKERS = [
+  {name:"维运网",        url:"https://www.weiyun001.com/track/",           canPrefill:false},
+  {name:"TraceContainer",url:"https://www.tracecontainer.com/",          canPrefill:false},
+  {name:"TrackIPI",      url:"https://www.trackipi.com/zh/container/",    canPrefill:false}
+];
+
+const MORE_TRACKERS = [
+  {name:"Globy",url:"https://globy.com/tracking"},{name:"TimeToCargo",url:"https://timetocargo.com/tracking"},
+  {name:"Traqo Ocean",url:"https://traqocontainer.com/"},{name:"Visiwise",url:"https://www.visiwise.co/tracking/container/"},
+  {name:"Track-Trace",url:"https://www.track-trace.com/container"},{name:"Tradlinx",url:"https://www.tradlinx.com/container-tracking"},
+  {name:"飞驼可视",url:"https://www.freightower.com/"},{name:"Track123",url:"https://www.track123.com/cn/cargo"},
+  {name:"货代工具",url:"https://tools.huodai.ren/search/container"},{name:"17Track",url:"https://t.17track.net/en"},
+  {name:"AfterShip",url:"https://aftership.com/track/"},{name:"TrackingMore",url:"https://www.trackingmore.com/cn"},
+  {name:"ShipSGO",url:"https://shipsgo.com/track"},{name:"CargoFive",url:"https://cargofive.com/tracking"},
+  {name:"Logistics Globe",url:"https://logisticsglobe.com/tracking"},{name:"ToolStip",url:"https://www.toolstip.cn/tracking/index.html"},
+  {name:"Terminal49",url:"https://terminal49.com"},{name:"PortTracker",url:"https://porttracker.io"},
+  {name:"CargoSniffer",url:"https://cargosniffer.com"}
+];
+
+const ALL = [...TOP_TRACKERS, ...MORE_TRACKERS];
+
+/* Prefix map */
+const pfxMap = {};
+for (const [name, info] of Object.entries(CARRIERS)) {
+  for (const p of info.prefixes) pfxMap[p] = {carrierName:name, ...info};
+}
+
+function parseCN(raw) {
+  const c = raw.replace(/[\s\-\.]/g,'').toUpperCase();
+  const m = c.match(/^([A-Z]{4})(\d{7})$/);
+  if (m) return {prefix:m[1], number:c, valid:true};
+  const pm = c.match(/^([A-Z]{4})/);
+  if (pm && c.length>=4) return {prefix:pm[1], number:c, valid:c.length>=10};
+  return {prefix:null, number:c, valid:false};
+}
+function findCarrier(pfx) { return pfx ? (pfxMap[pfx]||null) : null; }
+
+function makeLinks(parsed, carrier, mode){
+  if(mode==='single'){
+    let h='';
+    if(carrier){
+      const u = carrier.canPrefill ? carrier.officialTrack+parsed.number : carrier.officialTrack;
+      const hint = carrier.canPrefill ? '' : `<small style="font-size:10px;color:#94A3B8;">ⓘ ${carrier.note}</small>`;
+      h+=`<a href="${u}" target="_blank" class="link-btn official">${carrier.carrierName} 官网 ${hint}<span class="arr">&nearr;</span><span class="tag">官网</span></a>`;
+    }
+    TOP_TRACKERS.forEach((t,i)=>{
+      const badge=['首选','最全','快速'][i];
+      const url = t.canPrefill!==false ? t.url+parsed.number : t.url;
+      const hint = t.canPrefill===false ? '<small style="font-size:10px;color:#94A3B8;">手动输入</small>' : '';
+      h+=`<a href="${url}" target="_blank" class="link-btn top">${t.name} ${hint}<span class="arr">&nearr;</span><span class="tag">${badge}</span></a>`;
+    });
+    const moreH = MORE_TRACKERS.map(t=>`<a href="${t.url}" target="_blank" class="link-btn more">${t.name}</a>`).join('');
+    h+=`<button class="expand-btn" onclick="toggleEx(this)">展开更多 (${MORE_TRACKERS.length})<span style="font-size:9px;margin-left:2px">&#9660;</span></button><div class="expand-box links">${moreH}</div>`;
+    return `<div class="track-area"><div class="track-title">🚢 追踪链接</div><div class="track-desc">官网数据最权威，推荐平台聚合能力最强</div><div class="links">${h}</div></div>`;
+  }else{
+    let l='';
+    if(carrier) l+=`<a href="${carrier.canPrefill?carrier.officialTrack+parsed.number:carrier.officialTrack}" target="_blank">${carrier.abbr}官网</a>`;
+    TOP_TRACKERS.slice(0,2).forEach(t=>{l+=`<a href="${t.url}" target="_blank">${t.name}</a>`});
+    return l;
+  }
+}
+
+function toggleEx(btn){
+  const box = btn.nextElementSibling;
+  const open = box.classList.toggle('open');
+  btn.innerHTML = open?'收起<span style="font-size:9px;margin-left:2px">&#9650;</span>':`展开更多 (${MORE_TRACKERS.length})<span style="font-size:9px;margin-left:2px">&#9660;</span>`;
+}
+
+/* ===== Tab Switching ===== */
+let currentTab = 'single';
+document.querySelectorAll('.tab').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const t = btn.dataset.tab;
+    document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active', b.dataset.tab===t));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    document.getElementById('panel-'+t).classList.add('active');
+    currentTab = t;
+
+    // Lazy render ref table on first visit
+    if(t==='ref' && !document.getElementById('refContent').innerHTML.trim()) renderRef();
+  });
+});
+
+/* ===== Single Query ===== */
+function doQuery(){
+  const v=document.getElementById('cInput').value.trim();
+  if(!v)return;
+  const p=parseCN(v), carrier=findCarrier(p.prefix), el=document.getElementById('singleResult');
+
+  if(!carrier){
+    el.innerHTML=`<div class="result-card unknown"><strong>未识别的前缀：${p.prefix||v}</strong><br>可能是租箱公司、小型船司或柜号有误。<br><div class="links" style="margin-top:12px;">${TOP_TRACKERS.map(t=>`<a href="${t.url}" target="_blank" class="link-btn top">${t.name} &nearr;</a>`).join('')}</div></div>`;
+    el.classList.add('show');
+    return;
+  }
+
+  el.innerHTML=`
+    <div class="result-card">
+      <div class="carrier-header">
+        <div class="logo" style="background:${carrier.color};">${carrier.abbr}</div>
+        <div>
+          <div class="carrier-title">${carrier.nameCn}</div>
+          <div class="carrier-sub">${carrier.carrierName}</div>
+        </div>
+      </div>
+      <div class="info-grid">
+        <div class="info-cell"><div class="lbl">柜号</div><div class="val">${p.number}</div></div>
+        <div class="info-cell"><div class="lbl">前缀码</div><div class="val">${p.prefix}</div></div>
+        <div class="info-cell"><div class="lbl">船司</div><div class="val">${carrier.nameCn}</div></div>
+        <div class="info-cell"><div class="lbl">状态</div><div class="val" style="color:#059669;">✓ 已识别</div></div>
+      </div>
+      ${makeLinks(p,carrier,'single')}
+    </div>`;
+  el.classList.add('show');
+}
+
+/* ===== Batch Query ===== */
+document.getElementById('bInput').addEventListener('input',function(){
+  document.getElementById('bCount').textContent='已输入 '+this.value.split(/[\n,;\s]+/).map(s=>s.trim()).filter(s=>s.length>=4).length+' 个';
+});
+
+function doBatch(){
+  const nums = document.getElementById('bInput').value.trim().split(/[\n,;\s]+/).map(s=>s.trim()).filter(s=>s.length>=4);
+  const rd = document.getElementById('batchResult');
+  if(!nums.length){rd.innerHTML='';return;}
+
+  const cg={};
+  const rows = nums.map(n=>{
+    const p=parseCN(n), c=findCarrier(p.prefix), nm=c?c.carrierName:'未知';
+    if(!cg[nm]) cg[nm]={count:0,carrier:c};
+    cg[nm].count++;
+    return {p,carrier:c,cName:nm};
+  });
+
+  let html=`<div class="batch-card">
+    <p class="batch-summary">${Object.entries(cg).map(([n,g])=>`<span style="display:inline-flex;align-items:center;gap:4px;margin-right:14px;"><span class="dot" style="background:${g.carrier?g.carrier.color:'#94A3B8'};"></span>${n}: <strong>${g.count}</strong>个</span>`).join('')}</p>
+    <div>`;
+  rows.forEach(r=>{
+    html+=`<div class="brow"><span class="bno">${r.p.number}</span><span class="btag" style="background:${r.carrier?r.carrier.color:'#94A3B8'};">${r.carrier?r.carrier.nameCn:'未知'}</span><span class="blinks">${makeLinks(r.p,r.carrier,'batch')}</span></div>`;
+  });
+  html+=`</div><div class="export-bar"><button class="btn-sm" onclick="expCSV()">导出 CSV</button><button class="btn-sm" onclick="copyRes()">复制结果</button></div></div>`;
+  rd.innerHTML=html;
+  rd.classList.add('show');
+}
+
+function expCSV(){
+  const nums=document.getElementById('bInput').value.trim().split(/[\n,;\s]+/).map(s=>s.trim()).filter(s=>s.length>=4);
+  let csv="\uFEFF柜号,前缀,船司(中),船司(英)\n";
+  nums.forEach(n=>{const p=parseCN(n),c=findCarrier(p.prefix);csv+=`${p.number},${p.prefix||''},${c?c.nameCn:'未知'},${c?c.carrierName:''}\n`;});
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download=`柜号_${new Date().toISOString().slice(0,10)}.csv`;a.click();
+}
+function copyRes(){
+  const nums=document.getElementById('bInput').value.trim().split(/[\n,;\s]+/).map(s=>s.trim()).filter(s=>s.length>=4);
+  let t='柜号查询结果\n'+String.fromCharCode(8212).repeat(40)+'\n';
+  nums.forEach(n=>{const p=parseCN(n),c=findCarrier(p.prefix);t+=`${p.number} → ${c?c.nameCn+' ('+c.carrierName+')':'未知'}\n`;});
+  navigator.clipboard.writeText(t).then(()=>{event.target.textContent='已复制 ✓';setTimeout(()=>event.target.textContent='复制结果',1500)});
+}
+
+/* ===== Render Reference Table (lazy) ===== */
+function renderRef(){
+  let h='<p class="ref-title">📋 BIC 前缀码速查表</p>';
+  h+='<p class="ref-subtitle">全球 10 大船公司共 '+Object.values(CARRIERS).reduce((s,c)=>s+c.prefixes.length,0)+' 个前缀码</p>';
+  h+='<table class="tbl"><tr><th>船公司</th><th style="width:40px;text-align:center;">数量</th><th>前缀码列表</th></tr>';
+  for(const [n,i] of Object.entries(CARRIERS)){
+    h+=`<tr><td><span class="dot" style="background:${i.color};"></span><strong>${i.nameCn}</strong><br><small style="color:#94A3B8;">${n}</small></td><td style="text-align:center;">${i.prefixes.length}</td><td class="pfx-list">${i.prefixes.join(', ')}</td></tr>`;
+  }
+  h+='</table>';
+
+  h+='<hr class="ref-divider">';
+  h+='<p class="plat-title">免费追踪平台（共 '+ALL.length+' 个）</p>';
+  h+='<table class="tbl" style="font-size:12px;"><tr><th>平台</th><th>说明</th></tr>';
+  TOP_TRACKERS.forEach(t=>{
+    h+=`<tr class="plat-rec"><td><strong>${t.name}</strong><span class="dot-tag">推荐</span></td><td>首选追踪平台</td></tr>`;
+  });
+  MORE_TRACKERS.forEach(t=>{
+    h+=`<tr><td><strong>${t.name}</strong></td><td>${t.desc||'—'}</td></tr>`;
+  });
+  h+='</table>';
+
+  document.getElementById('refContent').innerHTML=h;
+}
+
+// Focus input on load
+document.getElementById('cInput').focus();
+</script>
+</body>
+</html>
